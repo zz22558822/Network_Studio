@@ -1,4 +1,4 @@
-﻿/* 狀態、歷史、儲存、範例 */
+/* 狀態、歷史、儲存、範例 */
 const bus = {
   h: {},
   on(e, f) { (this.h[e] || (this.h[e] = [])).push(f); },
@@ -198,7 +198,7 @@ function normalizeDoc(raw) {
       kind: LINK_KINDS.includes(l.kind) ? l.kind : autoKind(byId[l.a], byId[l.b]),
       color: /^#[0-9a-f]{6}$/i.test(l.color || '') ? l.color : '', w: ['s', 'm', 'l'].includes(l.w) ? l.w : 'm',
       dash: ['solid', 'dashed', 'dotted'].includes(l.dash) ? l.dash : 'auto', arrow: ['ab', 'ba', 'both'].includes(l.arrow) ? l.arrow : 'none',
-      lfs: ['s', 'm', 'l'].includes(l.lfs) ? l.lfs : 'm', lpos: Math.max(10, Math.min(90, Math.round(+l.lpos) || 50)), lbg: !!l.lbg,
+      lfs: ['s', 'm', 'l'].includes(l.lfs) ? l.lfs : 'm', lpos: Math.max(10, Math.min(90, Math.round(+l.lpos) || 50)), lbg: !!l.lbg, lcol: /^#[0-9a-f]{6}$/i.test(l.lcol || '') ? l.lcol : '', ecol: /^#[0-9a-f]{6}$/i.test(l.ecol || '') ? l.ecol : '', efs: ['s', 'm', 'l'].includes(l.efs) ? l.efs : 'm', ebg: !!l.ebg,
       ea: l.ea ? String(l.ea).slice(0, 40) : '', eb: l.eb ? String(l.eb).slice(0, 40) : '' }));
   const groups = (d.groups || []).filter(g => g && g.w > 0 && g.h > 0).map(g => ({
     id: String(g.id || uid('g')), name: String(g.name || ''), x: +g.x || 0, y: +g.y || 0, w: +g.w, h: +g.h, color: /^#[0-9a-f]{6}$/i.test(g.color || '') ? g.color : GROUP_COLORS[0], showTitle: g.showTitle !== false }));

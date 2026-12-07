@@ -1,6 +1,6 @@
 /* 流量表編輯 + 封包動畫引擎 */
 const flowTable = document.getElementById('flowTable');
-const SPEEDS = [0.5, 1, 2, 4];
+const SPEEDS = [0.5, 1, 1.5, 2, 4];
 const ENG = { idx: 0, playing: false, stepOnly: false, speed: 1, cur: null, active: false, gap: 0, last: 0, raf: 0, msg: '' };
 
 /* ---------- 表格 ---------- */

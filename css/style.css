@@ -535,18 +535,6 @@ body:has(.peek-resize.drag){cursor:col-resize;user-select:none}
 /* 封包流圖例與標題之間留出距離 */
 .flows-head .legend{margin-left:18px}
 @container flows (max-width:1000px){.flows-head .legend{margin-left:0}}
-ont-weight:800}
-#flowTable select:not(.cs-native),#side select:not(.cs-native),#selProto:not(.cs-native){visibility:hidden}
-
-/* ===== v9 ===== */
-.seg2.full{display:flex;width:100%}
-.seg2.full button{flex:1;min-width:0;padding:0 4px;white-space:nowrap}
-.end-n{display:block;margin-top:3px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.field .chips{margin-top:8px;display:flex;gap:6px}
-/* 頂部「檢視」按鈕組：與邊緣保留間距，選中狀態以內縮的圓角底色呈現 */
-/* 封包流圖例與標題之間留出距離 */
-.flows-head .legend{margin-left:18px}
-@container flows (max-width:1000px){.flows-head .legend{margin-left:0}}
 
 /* 頂部「檢視」按鈕：獨立按鈕 */
 .view-seg{display:flex;gap:8px;align-items:center}
@@ -579,3 +567,29 @@ ont-weight:800}
   .exp-form{flex:1;border-left:0;border-top:1px solid var(--line-soft);padding:8px 16px 12px}
 }
 .pal-pop{background:var(--ink);color:var(--bg);border:0;padding:8px 12px;font-size:13px;line-height:1.65;border-radius:6px;pointer-events:none;animation:tip-in .12s ease-out}
+/* v11：手機版（≤760px）單欄堆疊——隱藏面板時不留空白列、封包流收合不破版、屬性面板改為底部抽屜 */
+@media (max-width:760px){
+  #app,#app.flows-collapsed{height:auto;min-height:100vh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 56vh auto auto auto;
+    grid-template-areas:"top" "cv" "pal" "side" "fl";row-gap:0;align-content:start}
+  #app>.canvas-wrap,#app>#palette,#app>#side,#app>#flows{margin-top:10px}
+  #app.pal-collapsed>#palette,#app.pal-collapsed .panel-resize,#app.side-collapsed .panel-resize{display:none}
+  #app.flows-collapsed #flows{height:50px}
+  .flows-head h2{white-space:nowrap}
+  #app.flows-collapsed .flows-head{gap:8px}
+  #app.flows-collapsed .flows-head :is(#btnAddFlow,#btnSpeed,#btnStep,#btnReset){display:none}
+  #app.side-collapsed #side{margin:0;left:8px;right:8px;top:auto;bottom:8px;width:auto;height:min(64vh,var(--peek-h,64vh));
+    transform:translateY(calc(100% + 24px));box-shadow:0 -8px 28px rgba(0,0,0,.45)}
+  #app.side-collapsed.side-peek #side{transform:none}
+}
+/* v12：屬性面板內的導覽連結 */
+.nav-link{background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:var(--accent2);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;text-align:left}
+.nav-link:hover{text-decoration-style:solid}
+.nav-link:focus-visible,.chip-go:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:4px}
+.conn-main{display:flex;align-items:center;min-width:0;gap:0}
+.conn-main .nav-link{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.conn .chip-go{cursor:pointer;background:none;font-family:inherit;flex:none;transition:border-color .15s,color .15s}
+.conn .chip-go:hover{border-color:var(--accent2);color:var(--accent2)}
+/* v13：連線屬性分頁 */
+.lk-tabs{margin:12px 0 10px}
+.lk-pane[hidden]{display:none}
+.lk-pane>.field:first-child{margin-top:0}

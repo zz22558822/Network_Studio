@@ -1,4 +1,4 @@
-﻿/* 沙盒畫布：渲染、拖曳、連線、框選、縮放平移 */
+/* 沙盒畫布：渲染、拖曳、連線、框選、縮放平移 */
 const stage = document.getElementById('stage');
 const wrap = document.getElementById('canvasWrap');
 const V = S.view;
@@ -45,6 +45,31 @@ function fitView() {
   V.k = k; V.x = r.width / 2 - ((x0 + x1) / 2) * k; V.y = r.height / 2 - ((y0 + y1) / 2) * k + 20;
   applyView();
 }
+/* ---- 導覽：選取並置中指定元件／連線，加上動畫強調（屬性面板的「連接」名稱使用）---- */
+let _cT = 0, _fxT = 0;
+function centerOn(x, y) {
+  const r = stage.getBoundingClientRect(), tx = r.width / 2 - x * V.k, ty = r.height / 2 - y * V.k, sx = V.x, sy = V.y, t0 = performance.now(), my = ++_cT;
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { V.x = tx; V.y = ty; applyView(); return; }
+  const step = now => { if (my !== _cT) return; const p = Math.min(1, (now - t0) / 380), e = 1 - Math.pow(1 - p, 3); V.x = sx + (tx - sx) * e; V.y = sy + (ty - sy) * e; applyView(); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  setTimeout(() => { if (my === _cT) { V.x = tx; V.y = ty; applyView(); } }, 460);
+}
+function fxShow(html) { gUi.innerHTML = html; clearTimeout(_fxT); _fxT = setTimeout(() => { if (!mode) gUi.innerHTML = ''; }, 2600); }
+function focusNode(id) {
+  const n = nodeById(id); if (!n) return;
+  S.selNodes = new Set([id]); S.selLink = null; S.selGroup = null; bus.emit('sel');
+  centerOn(n.x, n.y + 8);
+  fxShow(`<g transform="translate(${n.x},${n.y + 6})"><ellipse class="fx-ring" rx="82" ry="64"/><ellipse class="fx-ring r2" rx="82" ry="64"/></g>`);
+  const el = gNodes.querySelector('.node[data-id="' + id + '"]');
+  if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2000); }
+}
+function focusLink(id) {
+  const l = S.doc.links.find(x => x.id === id), a = l && nodeById(l.a), b = l && nodeById(l.b); if (!a || !b) return;
+  S.selLink = id; S.selNodes = new Set(); S.selGroup = null; bus.emit('sel');
+  const p = edgePt(a, b), q = edgePt(b, a);
+  centerOn((p.x + q.x) / 2, (p.y + q.y) / 2);
+  fxShow(`<path class="fx-link" d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${q.x.toFixed(1)},${q.y.toFixed(1)}"/>`);
+}
 function viewCenterWorld() { const r = stage.getBoundingClientRect(); return toWorld(r.left + r.width / 2, r.top + r.height / 2); }
 
 function edgePt(n, m) {
@@ -54,7 +79,7 @@ function edgePt(n, m) {
 
 /* ---- 渲染 ---- */
 const FS = { s: { n: 12.5, l: 10.5 }, m: { n: 14, l: 11.5 }, l: { n: 16, l: 13 } };
-const LW = { s: 1.4, m: 2, l: 3.6 }, LFS = { s: 9.5, m: 11, l: 13.5 };
+const LW = { s: 1.2, m: 2, l: 4.6 }, LFS = { s: 9.5, m: 11, l: 13.5 }, EFS = { s: 8.5, m: 9.5, l: 12 };
 function linkMarkup(l) {
   const a = nodeById(l.a), b = nodeById(l.b); if (!a || !b) return '';
   const sel = S.selLink === l.id, kind = l.kind || 'eth';
@@ -64,7 +89,8 @@ function linkMarkup(l) {
   /* 外觀：自訂顏色／粗細／線型會覆蓋依類型的預設值 */
   const st = [];
   if (l.color && !sel) st.push('stroke:' + l.color);
-  if (l.w && l.w !== 'm' && !(sel)) st.push('stroke-width:' + LW[l.w]);
+  if (l.w && l.w !== 'm') st.push('stroke-width:' + (LW[l.w] + (sel ? .8 : 0)));
+  else if (sel) st.push('stroke-width:' + (LW.m + 1));
   if (l.dash === 'solid') st.push('stroke-dasharray:none');
   else if (l.dash === 'dashed') st.push('stroke-dasharray:9 6');
   else if (l.dash === 'dotted') st.push('stroke-dasharray:1.5 6;stroke-linecap:round');
@@ -80,12 +106,19 @@ function linkMarkup(l) {
     const fs = LFS[l.lfs || 'm'];
     if (l.lbg) {
       const w = lw(l.label, fs) + 14;
-      svg += `<g class="link-pill" transform="translate(${pos.x.toFixed(1)},${pos.y.toFixed(1)})"><rect x="${(-w / 2).toFixed(1)}" y="${(-fs / 2 - 4).toFixed(1)}" width="${w.toFixed(1)}" height="${(fs + 8).toFixed(1)}" rx="${((fs + 8) / 2).toFixed(1)}"/><text y="${(fs * .36).toFixed(1)}" font-size="${fs}">${esc(l.label)}</text></g>`;
-    } else svg += `<text class="link-label" x="${pos.x.toFixed(1)}" y="${(pos.y - 8).toFixed(1)}" font-size="${fs}">${esc(l.label)}</text>`;
+      svg += `<g class="link-pill" transform="translate(${pos.x.toFixed(1)},${pos.y.toFixed(1)})"><rect x="${(-w / 2).toFixed(1)}" y="${(-fs / 2 - 4).toFixed(1)}" width="${w.toFixed(1)}" height="${(fs + 8).toFixed(1)}" rx="${((fs + 8) / 2).toFixed(1)}"${l.lcol ? ` style="stroke:${l.lcol}"` : ""}/><text y="${(fs * .36).toFixed(1)}" font-size="${fs}"${l.lcol ? ` style="fill:${l.lcol}"` : ""}>${esc(l.label)}</text></g>`;
+    } else svg += `<text class="link-label" x="${pos.x.toFixed(1)}" y="${(pos.y - 8).toFixed(1)}" font-size="${fs}"${l.lcol ? ` style="fill:${l.lcol}"` : ""}>${esc(l.label)}</text>`;
   }
   /* 兩端標籤（如介面名稱 Gi0/1） */
-  const endLbl = (txt, f) => { if (!txt) return ''; const e = at(f); return `<text class="link-end" x="${e.x.toFixed(1)}" y="${(e.y + 16).toFixed(1)}">${esc(txt)}</text>`; };
-  svg += endLbl(l.ea, Math.min(.5, 34 / len + .04)) + endLbl(l.eb, Math.max(.5, 1 - 34 / len - .04));
+  const efs = EFS[l.efs || 'm'], ecol = l.ecol ? ` style="fill:${l.ecol}"` : '';
+  const endLbl = (txt, isA) => {
+    if (!txt) return '';
+    if (!l.ebg) { const e = at(isA ? Math.min(.5, 34 / len + .04) : Math.max(.5, 1 - 34 / len - .04)); return `<text class="link-end" x="${e.x.toFixed(1)}" y="${(e.y + 16 + (efs - 9.5) * .4).toFixed(1)}" font-size="${efs}"${ecol}>${esc(txt)}</text>`; }
+    /* 有底色時：膠囊直接壓在連接線上（離元件邊緣一小段距離），視覺上就是線的一部分 */
+    const w = lw(txt, efs) + 12, off = (20 + w / 2) / len, e = at(isA ? Math.min(.46, off) : Math.max(.54, 1 - off));
+    return `<g class="link-endpill" transform="translate(${e.x.toFixed(1)},${e.y.toFixed(1)})"><rect x="${(-w / 2).toFixed(1)}" y="${(-efs / 2 - 3).toFixed(1)}" width="${w.toFixed(1)}" height="${(efs + 6).toFixed(1)}" rx="${((efs + 6) / 2).toFixed(1)}"${l.ecol ? ` style="stroke:${l.ecol}"` : ''}/><text y="${(efs * .36).toFixed(1)}" font-size="${efs}"${ecol}>${esc(txt)}</text></g>`;
+  };
+  svg += endLbl(l.ea, true) + endLbl(l.eb, false);
   if (sel) svg += `<g class="link-x" data-unlink="${l.id}" data-tip="${esc(t('unlink'))}" transform="translate(${mx},${my})"><circle r="10"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5"/></g>`;
   return svg + '</g>';
 }
@@ -117,12 +150,14 @@ function renderCanvas() {
   gNodes.innerHTML = order.map(n => {
     const cls = 'node' + (S.selNodes.has(n.id) ? ' sel' : '') + (S.flowPick === n.id ? ' pick' : '') + (ENG_HOT.has(n.id) ? ' on' : '');
     const lb = nodeLabel(n), bw = Math.max(152, lb.w + 28);
+    /* 選取框上緣：高圖示（如伺服器塔）加上標籤後會超過 -80，需往上延伸，確保標籤完整落在框內 */
+    const st = tagInfo(n) ? Math.min(-80, Math.floor(artBox(n.type).top - 17 - 8.5 - 5)) : -80;
     return `<g class="${cls}" data-id="${n.id}" data-tip="${esc([n.name || devName(n.type), n.name && n.name !== devName(n.type) ? devName(n.type) : '', n.ip].filter(Boolean).join(' · '))}" transform="translate(${n.x},${n.y})">
-      <rect class="hit" x="${-bw / 2 + 10}" y="-76" width="${bw - 20}" height="${lb.bottom + 76}"/>
+      <rect class="hit" x="${-bw / 2 + 10}" y="${st + 4}" width="${bw - 20}" height="${lb.bottom - st - 4}"/>
       <ellipse class="d-shadow" cx="0" cy="30" rx="64" ry="11"/>
       <g class="art">${deviceArt(n.type)}</g>${tagSvg(n)}
       ${lb.svg}
-      <rect class="sel-box" x="${-bw / 2}" y="-80" width="${bw}" height="${lb.bottom + 84}" rx="6"/>
+      <rect class="sel-box" x="${-bw / 2}" y="${st}" width="${bw}" height="${lb.bottom + 4 - st}" rx="6"/>
       <circle class="port" cx="${bw / 2 + 4}" cy="0" r="7" data-tip="${esc(t('tip_port'))}"/>
     </g>`;
   }).join('');
@@ -184,8 +219,10 @@ function updateHint() {
 /* ---- 互動 ---- */
 function nodeFromPoint(x, y) { const e = document.elementFromPoint(x, y); return e && e.closest ? e.closest('.node') : null; }
 function startLink(id, w) {
-  mode = { t: 'link', from: id };
+  mode = { t: 'link', from: id, hover: null };
   const n = nodeById(id);
+  gNodes.querySelectorAll('.node.link-src,.node.link-tgt').forEach(x => x.classList.remove('link-src', 'link-tgt'));
+  const se = gNodes.querySelector('.node[data-id="' + id + '"]'); if (se) se.classList.add('link-src');
   gUi.innerHTML = `<path class="tmp-link" d="M${n.x},${n.y} L${w.x},${w.y}"/>`;
 }
 function flowClick(id) {
@@ -271,8 +308,10 @@ stage.addEventListener('pointermove', e => {
     const x = Math.min(mode.sx, w.x), y = Math.min(mode.sy, w.y);
     gUi.innerHTML = `<rect class="box-sel" x="${x}" y="${y}" width="${Math.abs(w.x - mode.sx)}" height="${Math.abs(w.y - mode.sy)}"/>`;
   } else if (mode.t === 'link') {
-    const n = nodeById(mode.from);
-    gUi.innerHTML = `<path class="tmp-link" d="M${n.x},${n.y} L${w.x.toFixed(1)},${w.y.toFixed(1)}"/>`;
+    const n = nodeById(mode.from), el = nodeFromPoint(e.clientX, e.clientY), hid = el && el.dataset.id !== mode.from ? el.dataset.id : null, hn = hid && nodeById(hid);
+    if (mode.hover !== hid) { gNodes.querySelectorAll('.node.link-tgt').forEach(x => x.classList.remove('link-tgt')); if (hid) el.classList.add('link-tgt'); mode.hover = hid; }
+    const ex = hn ? hn.x : w.x, ey = hn ? hn.y : w.y;
+    gUi.innerHTML = `<path class="tmp-link${hn ? ' ok' : ''}" d="M${n.x},${n.y} L${ex.toFixed(1)},${ey.toFixed(1)}"/>`;
   } else if (mode.t === 'box') {
     const x = Math.min(mode.sx, w.x), y = Math.min(mode.sy, w.y), ww = Math.abs(w.x - mode.sx), hh = Math.abs(w.y - mode.sy);
     gUi.innerHTML = `<rect class="box-sel" x="${x}" y="${y}" width="${ww}" height="${hh}"/>`;
@@ -287,6 +326,7 @@ function endMode(e) {
     const el = nodeFromPoint(e.clientX, e.clientY);
     if (el) addLink(mode.from, el.dataset.id);
     gUi.innerHTML = '';
+    gNodes.querySelectorAll('.node.link-tgt,.node.link-src').forEach(x => x.classList.remove('link-tgt', 'link-src'));
   } else if (mode.t === 'box') { gUi.innerHTML = ''; bus.emit('sel'); }
   else if (mode.t === 'gdraw') {
     gUi.innerHTML = '';

@@ -1,14 +1,35 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-Hant" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Network Studio · 網路架構圖</title>
+<title>Network Studio · 網路架構圖編輯器｜拖曳繪製、動態呈現封包流程</title>
+<meta name="description" content="Network Studio：免安裝的網路架構圖編輯器。拖曳元件繪製拓樸，用封包流動畫看懂 DHCP、DNS、VPN 等運作流程，內建多種情境範例，支援中英雙語與深淺色，可匯出 PNG／SVG／JSON 或分享連結。">
+<meta name="keywords" content="網路架構圖,網路拓樸,network diagram,topology,等角視角,isometric,封包流,packet flow,DHCP,DNS,VPN,VLAN,防火牆,線上繪圖">
+<meta name="author" content="Network Studio">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f7fc" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta name="application-name" content="Network Studio">
+<meta name="apple-mobile-web-app-title" content="Network Studio">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Network Studio">
+<meta property="og:title" content="Network Studio · 拖曳繪製網路架構，動態呈現封包流程">
+<meta property="og:description" content="拖曳繪製網路架構，動態呈現每個封包流程。免安裝，內建情境範例，可匯出圖片或分享連結。">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Network Studio · Design network topologies, watch every packet flow">
+<meta name="twitter:description" content="Drag and drop to draw network diagrams, then animate packet flows. Ready-made scenario examples, zh/en UI, PNG/SVG/JSON export and share links."><script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Network Studio","alternateName":"網路架構圖編輯器","applicationCategory":"DesignApplication","operatingSystem":"Any (Web browser)","inLanguage":["zh-Hant","en"],"description":"免安裝的網路架構圖編輯器：拖曳繪製拓樸、動態呈現封包流程，內建情境範例，可匯出圖片或分享連結。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Drag-and-drop network diagram editor","Packet flow animation","Ready-made scenario examples","Export PNG / SVG / JSON / share link","Traditional Chinese and English UI","Dark and light themes"]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<noscript><div style="padding:40px;font:16px/1.7 sans-serif;color:#9fb4e0;background:#0b1220;min-height:100vh"><h1>Network Studio · 網路架構圖編輯器</h1><p>需要啟用 JavaScript 才能使用。Network Studio 是免安裝的網路架構圖編輯器：拖曳繪製拓樸、動態呈現封包流程，並可匯出圖片或分享連結。</p><p>Please enable JavaScript to use Network Studio: design network topologies and watch every packet flow.</p></div></noscript>
 <div id="app">
   <header class="topbar panel">
     <div class="brand">

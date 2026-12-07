@@ -1,4 +1,4 @@
-﻿/* 介面接線：元件庫、屬性面板、步驟詳情、選單、快捷鍵、初始化 */
+/* 介面接線：元件庫、屬性面板、步驟詳情、選單、快捷鍵、初始化 */
 const $ = id => document.getElementById(id);
 const side = $('side');
 
@@ -110,7 +110,7 @@ function renderSide() {
       <div class="sub-h">${t('tagLabel')}</div>
       <div class="field"><input class="input" id="p-tag" value="${esc(n.tag == null ? '' : n.tag)}" placeholder="${esc(dt ? dt.t : t('tagPh'))}" maxlength="14"></div>
       <div class="chips">${chip('def', t('tagDefault'))}${chip('hide', t('tagHide'))}${TAG_PRESETS.map(p => chip(p.t, p.t, ' tagc', `--c:${p.c}`, p[LANG])).join('')}</div>
-      <div class="field" style="margin-top:10px">${colorPicker('p-tagc', n.tagColor || (dt ? dt.c : ''))}</div>
+      <div class="field" style="margin-top:10px${n.tag === '' ? ';opacity:.4;pointer-events:none' : ''}">${colorPicker('p-tagc', n.tagColor || (dt ? dt.c : ''))}</div>
       <div class="sub-h">${t('connections')}</div>${connList(n)}`;
     const bind = (id, key) => {
       const el = $(id);
@@ -131,7 +131,7 @@ function renderSide() {
     tg.addEventListener('change', () => { _txt = false; renderSide(); });
     side.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
       snapshot(); const v = b.dataset.tag, p = TAG_PRESETS.find(x => x.t === v);
-      if (v === 'def') { n.tag = null; n.tagColor = ''; } else if (v === 'hide') n.tag = ''; else { n.tag = v; if (p) n.tagColor = p.c; }
+      if (v === 'def') { n.tag = null; n.tagColor = ''; } else if (v === 'hide') n.tag = ''; else if (n.tag === v) { n.tag = null; n.tagColor = ''; } else { n.tag = v; if (p) n.tagColor = p.c; }
       apply(); renderSide();
     });
     bindColor('p-tagc', (c, live) => { touch(live); n.tagColor = c; apply(); if (!live) renderSide(); });
@@ -174,7 +174,7 @@ function renderSide() {
     mt.addEventListener('change', () => { _txt = false; renderSide(); });
     side.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
       snapshot(); const v = b.dataset.tag, p = TAG_PRESETS.find(x => x.t === v);
-      sn.forEach(n => { if (v === 'def') { n.tag = null; n.tagColor = ''; } else if (v === 'hide') n.tag = ''; else { n.tag = v; if (p) n.tagColor = p.c; } });
+      sn.forEach(n => { if (v === 'def') { n.tag = null; n.tagColor = ''; } else if (v === 'hide') n.tag = ''; else if (n.tag === v) { n.tag = null; n.tagColor = ''; } else if (cTag === v) { n.tag = null; n.tagColor = ''; } else { n.tag = v; if (p) n.tagColor = p.c; } });
       mapply(); renderSide();
     });
     bindColor('m-tagc', (c, live) => { touch(live); sn.forEach(n => { n.tagColor = c; }); mapply(); if (!live) renderSide(); });
@@ -207,32 +207,48 @@ function renderSide() {
     const pos = l.lpos || 50, posV = pos < 35 ? '20' : (pos > 65 ? '80' : '50');
     side.innerHTML = `<h2>${t('link')}</h2>
       <div class="row-btns act"><button class="btn danger" id="p-del" title="Del">${t('unlink')}</button></div>
-      <p class="muted">${t('linkBetween')}${LANG === 'zh' ? '：' : ': '}<b>${esc(a.name)}</b> ⇄ <b>${esc(b.name)}</b></p>
+      <p class="muted">${t('linkBetween')}${LANG === 'zh' ? '：' : ': '}<button type="button" class="nav-link" data-goto-node="${a.id}" data-tip="${esc(t('goto_node'))}">${esc(a.name || devName(a.type))}</button> ⇄ <button type="button" class="nav-link" data-goto-node="${b.id}" data-tip="${esc(t('goto_node'))}">${esc(b.name || devName(b.type))}</button></p>
       <div class="field"><label>${t('linkKind')}</label><select class="input" id="p-kind">${LINK_KINDS.map(k => `<option value="${k}"${k === (l.kind || 'eth') ? ' selected' : ''}>${t('lk_' + k)}</option>`).join('')}</select></div>
-      <div class="sub-h">${t('lk_sec_label')}</div>
-      <div class="field"><label>${t('label')}</label><input class="input" id="p-label" value="${esc(l.label || '')}"></div>
-      <div class="field"><label>${t('lk_size')}</label>${full(segCtl('p-lfs', [['s', t('fs_s')], ['m', t('fs_m')], ['l', t('fs_l')]], l.lfs || 'm'))}</div>
-      <div class="field"><label>${t('lk_pos')}</label>${full(segCtl('p-lpos', [['20', t('lk_pos_a')], ['50', t('lk_pos_m')], ['80', t('lk_pos_b')]], posV))}</div>
-      ${tgl('p-lbg', t('lk_bg'), l.lbg)}
-      <div class="field"><label>${t('lk_ends')}</label><div class="field two"><div><input class="input" id="p-ea" value="${esc(l.ea || '')}" placeholder="${esc(t('lk_end_ph'))}"><small class="muted end-n">${esc(a.name)}</small></div>
-        <div><input class="input" id="p-eb" value="${esc(l.eb || '')}" placeholder="${esc(t('lk_end_ph'))}"><small class="muted end-n">${esc(b.name)}</small></div></div></div>
-      <div class="sub-h">${t('lk_sec_style')}</div>
-      <div class="field"><label>${t('lk_color')}</label>${colorPicker('p-lcolor', l.color)}<div class="chips"><button type="button" class="chipb${l.color ? '' : ' on'}" id="p-lauto">${t('lk_auto')}</button></div></div>
-      <div class="field"><label>${t('lk_width')}</label>${full(segCtl('p-lw', [['s', t('lk_w_s')], ['m', t('lk_w_m')], ['l', t('lk_w_l')]], l.w || 'm'))}</div>
-      <div class="field"><label>${t('lk_dash')}</label>${full(segCtl('p-ldash', [['auto', t('lk_d_auto')], ['solid', t('lk_d_solid')], ['dashed', t('lk_d_dashed')], ['dotted', t('lk_d_dotted')]], l.dash || 'auto'))}</div>
-      <div class="field"><label>${t('lk_arrow')}</label>${full(segCtl('p-larrow', [['none', t('lk_a_none')], ['ab', '→'], ['ba', '←'], ['both', '⇄']], l.arrow || 'none'))}<small class="muted end-n">${esc(a.name)} → ${esc(b.name)}</small></div>
+      <div class="seg2 full lk-tabs" role="tablist">${[['label', t('lk_tab_label')], ['ends', t('lk_tab_ends')], ['line', t('lk_tab_line')]].map(x => `<button type="button" role="tab" data-tab="${x[0]}" class="${_lkTab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+      <div class="lk-pane" data-pane="label"${_lkTab === 'label' ? '' : ' hidden'}>
+        <div class="field"><label>${t('label')}</label><input class="input" id="p-label" value="${esc(l.label || '')}"></div>
+        <div class="field"><label>${t('lk_pos')}</label>${full(segCtl('p-lpos', [['20', t('lk_pos_a')], ['50', t('lk_pos_m')], ['80', t('lk_pos_b')]], posV))}</div>
+        <div class="field"><label>${t('lk_size')}</label>${full(segCtl('p-lfs', [['s', t('fs_s')], ['m', t('fs_m')], ['l', t('fs_l')]], l.lfs || 'm'))}</div>
+        ${tgl('p-lbg', t('lk_bg'), l.lbg)}
+        <div class="field"><label>${t('lk_lcol')}</label>${colorPicker('p-lcol', l.lcol)}<div class="chips"><button type="button" class="chipb${l.lcol ? '' : ' on'}" id="p-lcolauto">${t('lk_auto')}</button></div></div>
+      </div>
+      <div class="lk-pane" data-pane="ends"${_lkTab === 'ends' ? '' : ' hidden'}>
+        <div class="field two"><div><label>${t('lk_end_a')}</label><input class="input" id="p-ea" value="${esc(l.ea || '')}" placeholder="${esc(t('lk_end_ph'))}"><small class="muted end-n">${esc(a.name)}</small></div>
+          <div><label>${t('lk_end_b')}</label><input class="input" id="p-eb" value="${esc(l.eb || '')}" placeholder="${esc(t('lk_end_ph'))}"><small class="muted end-n">${esc(b.name)}</small></div></div>
+        <div class="field"><label>${t('lk_esize')}</label>${full(segCtl('p-efs', [['s', t('fs_s')], ['m', t('fs_m')], ['l', t('fs_l')]], l.efs || 'm'))}</div>
+        ${tgl('p-ebg', t('lk_ebg'), l.ebg)}
+        <div class="field"><label>${t('lk_ecol')}</label>${colorPicker('p-ecol', l.ecol)}<div class="chips"><button type="button" class="chipb${l.ecol ? '' : ' on'}" id="p-ecolauto">${t('lk_auto')}</button></div></div>
+      </div>
+      <div class="lk-pane" data-pane="line"${_lkTab === 'line' ? '' : ' hidden'}>
+        <div class="field"><label>${t('lk_color')}</label>${colorPicker('p-lcolor', l.color)}<div class="chips"><button type="button" class="chipb${l.color ? '' : ' on'}" id="p-lauto">${t('lk_auto')}</button></div></div>
+        <div class="field"><label>${t('lk_width')}</label>${full(segCtl('p-lw', [['s', t('lk_w_s')], ['m', t('lk_w_m')], ['l', t('lk_w_l')]], l.w || 'm'))}</div>
+        <div class="field"><label>${t('lk_dash')}</label>${full(segCtl('p-ldash', [['auto', t('lk_d_auto')], ['solid', t('lk_d_solid')], ['dashed', t('lk_d_dashed')], ['dotted', t('lk_d_dotted')]], l.dash || 'auto'))}</div>
+        <div class="field"><label>${t('lk_arrow')}</label>${full(segCtl('p-larrow', [['none', t('lk_a_none')], ['ab', '→'], ['ba', '←'], ['both', '⇄']], l.arrow || 'none'))}<small class="muted end-n">${esc(a.name)} → ${esc(b.name)}</small></div>
+      </div>
       <div class="row-btns"><button class="btn" id="p-lreset">${t('lk_reset')}</button></div>
       `;
+    side.querySelector('.lk-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; _lkTab = b.dataset.tab; side.querySelectorAll('.lk-tabs button').forEach(x => x.classList.toggle('on', x === b)); side.querySelectorAll('.lk-pane').forEach(p => { p.hidden = p.dataset.pane !== _lkTab; }); };
     const chg = (fn, again) => { snapshot(); fn(); renderCanvas(); bus.emit('save'); if (again) renderSide(); };
     $('p-kind').onchange = e => chg(() => { l.kind = e.target.value; });
     const txt = (id, key) => { const el = $(id); el.addEventListener('focus', () => { _txt = false; }); el.addEventListener('input', () => { touch(true); l[key] = el.value; renderCanvas(); bus.emit('save'); }); el.addEventListener('blur', () => { _txt = false; }); };
     txt('p-label', 'label'); txt('p-ea', 'ea'); txt('p-eb', 'eb');
     const seg = (id, key, conv) => { $(id).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; chg(() => { l[key] = conv ? conv(b.dataset.v) : b.dataset.v; }, true); }; };
+    seg('p-efs', 'efs');
+    $('p-ebg').onchange = e => chg(() => { l.ebg = e.target.checked; });
+    bindColor('p-lcol', (c, live) => { touch(live); l.lcol = c; renderCanvas(); bus.emit('save'); if (!live) renderSide(); });
+    bindColor('p-ecol', (c, live) => { touch(live); l.ecol = c; renderCanvas(); bus.emit('save'); if (!live) renderSide(); });
+    $('p-lcolauto').onclick = () => chg(() => { l.lcol = ''; }, true);
+    $('p-ecolauto').onclick = () => chg(() => { l.ecol = ''; }, true);
     seg('p-lfs', 'lfs'); seg('p-lpos', 'lpos', v => +v); seg('p-lw', 'w'); seg('p-ldash', 'dash'); seg('p-larrow', 'arrow');
     $('p-lbg').onchange = e => chg(() => { l.lbg = e.target.checked; });
     bindColor('p-lcolor', (c, live) => { touch(live); l.color = c; renderCanvas(); bus.emit('save'); if (!live) renderSide(); });
     $('p-lauto').onclick = () => chg(() => { l.color = ''; }, true);
-    $('p-lreset').onclick = () => chg(() => { Object.assign(l, { color: '', w: 'm', dash: 'auto', arrow: 'none', lfs: 'm', lpos: 50, lbg: false }); }, true);
+    $('p-lreset').onclick = () => chg(() => { Object.assign(l, { color: '', w: 'm', dash: 'auto', arrow: 'none', lfs: 'm', lpos: 50, lbg: false, lcol: '', ecol: '', efs: 'm', ebg: false }); }, true);
     $('p-del').onclick = deleteSelection;  } else {
     side.innerHTML = `<h2>${t('properties')}</h2><p class="muted" style="white-space:pre-line">${t('selTip')}</p>
       <div class="kv"><div>${t('nodesCount')}</div><div>${S.doc.nodes.length}</div><div>${t('linksCount')}</div><div>${S.doc.links.length}</div><div>${t('flowsCount')}</div><div>${S.doc.flows.length}</div><div>${t('groupsCount')}</div><div>${(S.doc.groups || []).length}</div></div>
@@ -242,14 +258,20 @@ function renderSide() {
     $('p-clear').onclick = newDoc;
   }
 }
+let _lkTab = 'label';
 function connList(n) {
   const ls = S.doc.links.filter(l => l.a === n.id || l.b === n.id);
   if (!ls.length) return `<p class="muted">${t('noConn')}</p>`;
   return ls.map(l => {
     const o = nodeById(l.a === n.id ? l.b : l.a);
-    return `<div class="conn"><span><span class="chip">${t('lk_' + (l.kind || 'eth'))}</span>${esc(o ? o.name : '?')}</span><button class="btn danger mini-d" data-unlink="${l.id}">${t('unlink')}</button></div>`;
+    return `<div class="conn"><span class="conn-main"><button type="button" class="chip chip-go" data-goto-link="${l.id}" data-tip="${esc(t('goto_link'))}">${t('lk_' + (l.kind || 'eth'))}</button>${o ? `<button type="button" class="nav-link" data-goto-node="${o.id}" data-tip="${esc(t('goto_node'))}">${esc(o.name || devName(o.type))}</button>` : '?'}</span><button class="btn danger mini-d" data-unlink="${l.id}">${t('unlink')}</button></div>`;
   }).join('');
 }
+/* 屬性面板內的名稱／連線類型：點擊即導覽到該元件／連線並強調 */
+side.addEventListener('click', e => {
+  const g = e.target.closest && e.target.closest('[data-goto-node],[data-goto-link]'); if (!g) return;
+  if (g.dataset.gotoNode) focusNode(g.dataset.gotoNode); else focusLink(g.dataset.gotoLink);
+});
 function bindUnlinks() {
   side.querySelectorAll('[data-unlink]').forEach(b => b.onclick = () => { removeLink(b.dataset.unlink); });
 }

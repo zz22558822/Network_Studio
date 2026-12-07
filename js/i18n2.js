@@ -104,8 +104,29 @@ Object.assign(I18N.en, { pal_help: 'About the library', flowResizeTip: 'Drag to 
 Object.assign(I18N.zh, { ex_c_security: '安全／高可用', ex_vlan: 'VLAN 與跨網段路由', ex_voip: 'IP 電話 SIP 通話', ex_iot: 'IoT 感測資料蒐集', ex_monitor: 'NTP / Syslog / SNMP 管理', ex_bastion: '堡壘機 SSH 跳板', ex_ha: '雙 ISP 高可用防火牆', ex_microservice: '微服務 API 架構', ex_k8s: 'Kubernetes 叢集' });
 Object.assign(I18N.en, { ex_c_security: 'Security / HA', ex_vlan: 'VLANs & inter-VLAN routing', ex_voip: 'IP phone SIP call', ex_iot: 'IoT telemetry collection', ex_monitor: 'NTP / Syslog / SNMP management', ex_bastion: 'Bastion host SSH jump', ex_ha: 'Dual-ISP HA firewalls', ex_microservice: 'Microservice API architecture', ex_k8s: 'Kubernetes cluster' });
 
-Object.assign(I18N.zh, { lk_sec_label: '連線標籤', lk_size: '標籤大小', lk_pos: '標籤位置', lk_pos_a: '靠近起點', lk_pos_m: '中間', lk_pos_b: '靠近終點', lk_bg: '標籤加底色（膠囊）', lk_ends: '兩端標籤（例如介面名稱）', lk_end_ph: '例：Gi0/1', lk_sec_style: '線條外觀', lk_color: '線條顏色', lk_auto: '依類型（預設）', lk_width: '粗細', lk_w_s: '細', lk_w_m: '中', lk_w_l: '粗', lk_dash: '線型', lk_d_auto: '依類型', lk_d_solid: '實線', lk_d_dashed: '虛線', lk_d_dotted: '點線', lk_arrow: '箭頭', lk_a_none: '無', lk_reset: '重設外觀' });
-Object.assign(I18N.en, { lk_sec_label: 'Link label', lk_size: 'Label size', lk_pos: 'Label position', lk_pos_a: 'Near start', lk_pos_m: 'Middle', lk_pos_b: 'Near end', lk_bg: 'Label background (pill)', lk_ends: 'End labels (e.g. interface names)', lk_end_ph: 'e.g. Gi0/1', lk_sec_style: 'Line style', lk_color: 'Line color', lk_auto: 'By type (default)', lk_width: 'Width', lk_w_s: 'Thin', lk_w_m: 'Normal', lk_w_l: 'Thick', lk_dash: 'Line pattern', lk_d_auto: 'By type', lk_d_solid: 'Solid', lk_d_dashed: 'Dashed', lk_d_dotted: 'Dotted', lk_arrow: 'Arrow', lk_a_none: 'None', lk_reset: 'Reset style' });
+Object.assign(I18N.zh, { lk_sec_label: '連線標籤', lk_size: '標籤大小', lk_pos: '標籤位置', lk_pos_a: '靠近起點', lk_pos_m: '中間', lk_pos_b: '靠近終點', lk_bg: '標籤底色', lk_ends: '兩端標籤（例如介面名稱）', lk_end_ph: '例：Gi0/1', lk_sec_style: '線條外觀', lk_color: '線條顏色', lk_auto: '依類型（預設）', lk_width: '粗細', lk_w_s: '細', lk_w_m: '中', lk_w_l: '粗', lk_dash: '線型', lk_d_auto: '依類型', lk_d_solid: '實線', lk_d_dashed: '虛線', lk_d_dotted: '點線', lk_arrow: '箭頭', lk_a_none: '無', lk_reset: '重設外觀' });
+Object.assign(I18N.en, { lk_sec_label: 'Link label', lk_size: 'Label size', lk_pos: 'Label position', lk_pos_a: 'Near start', lk_pos_m: 'Middle', lk_pos_b: 'Near end', lk_bg: 'Label background', lk_ends: 'End labels (e.g. interface names)', lk_end_ph: 'e.g. Gi0/1', lk_sec_style: 'Line style', lk_color: 'Line color', lk_auto: 'By type (default)', lk_width: 'Width', lk_w_s: 'Thin', lk_w_m: 'Normal', lk_w_l: 'Thick', lk_dash: 'Line pattern', lk_d_auto: 'By type', lk_d_solid: 'Solid', lk_d_dashed: 'Dashed', lk_d_dotted: 'Dotted', lk_arrow: 'Arrow', lk_a_none: 'None', lk_reset: 'Reset style' });
 
 Object.assign(I18N.zh, { ex_proxy: '代理伺服器上網管控', ex_dbrep: '資料庫主從複寫', ex_ids: 'IPS 入侵偵測與告警', ex_dnsres: 'DNS 遞迴解析', ex_backup: 'NAS 備份與異地雲端', ex_aws: 'Cloudflare + AWS 雲端網站', ex_guest: 'Wi-Fi 訪客網路（Captive Portal）', ex_wan: '多分公司 WAN（BGP）' });
 Object.assign(I18N.en, { ex_proxy: 'Web proxy & filtering', ex_dbrep: 'Database replication', ex_ids: 'IPS detection & alerting', ex_dnsres: 'Recursive DNS resolution', ex_backup: 'NAS backup & offsite cloud', ex_aws: 'Cloudflare + AWS web app', ex_guest: 'Guest Wi-Fi (captive portal)', ex_wan: 'Multi-branch WAN (BGP)' });
+
+Object.assign(I18N.zh, { dev_tv: '電視', dev_tvbox: '電視盒子', dev_streamer: '音樂串流機', lk_lcol: '標籤文字顏色', lk_esize: '端點標籤大小', lk_ebg: '端點標籤底色', lk_ecol: '端點標籤顏色' });
+Object.assign(I18N.en, { dev_tv: 'Smart TV', dev_tvbox: 'TV Box', dev_streamer: 'Music Streamer', lk_lcol: 'Label text color', lk_esize: 'End label size', lk_ebg: 'End label background', lk_ecol: 'End label color' });
+
+Object.assign(I18N.zh, { goto_node: '前往元件', goto_link: '前往連線' });
+Object.assign(I18N.en, { goto_node: 'Go to device', goto_link: 'Go to link' });
+
+Object.assign(I18N.zh, { lk_tab_label: '標籤', lk_tab_ends: '端點', lk_tab_line: '線條', lk_end_a: '起點端', lk_end_b: '終點端' });
+Object.assign(I18N.en, { lk_tab_label: 'Label', lk_tab_ends: 'Ends', lk_tab_line: 'Line', lk_end_a: 'Start end', lk_end_b: 'End end' });
+
+Object.assign(I18N.zh, { dev_amp: '擴大機' });
+Object.assign(I18N.en, { dev_amp: 'Amplifier' });
+
+Object.assign(I18N.zh, { ex_media: '家庭影音（電視盒子＋串流機＋擴大機）' });
+Object.assign(I18N.en, { ex_media: 'Home theater & music streaming' });
+
+Object.assign(I18N.zh, { dev_nvr: '監視器主機' });
+Object.assign(I18N.en, { dev_nvr: 'NVR / DVR' });
+
+Object.assign(I18N.zh, { dev_minipc: '迷你電腦' });
+Object.assign(I18N.en, { dev_minipc: 'Mini PC' });

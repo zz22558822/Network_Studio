@@ -1,4 +1,4 @@
-﻿/* 畫布（SVG）專用樣式：同時用於網頁與匯出 SVG/PNG */
+/* 畫布（SVG）專用樣式：同時用於網頁與匯出 SVG/PNG */
 const STAGE_VARS = ['--bg', '--panel', '--panel2', '--ink', '--ink-soft', '--ink-muted', '--stroke', '--dev-fill', '--dev-top',
   '--line','--line-soft','--line-mid', '--grid', '--accent', '--accent2', '--glow', '--lane', '--shadow', '--canvas'];
 const STAGE_CSS = `
@@ -43,8 +43,21 @@ const STAGE_CSS = `
 .stage .link.k-serial{stroke-dasharray:1 4;stroke-width:3}
 .stage .link-pill rect{fill:var(--panel);stroke:var(--line-mid);stroke-width:1}
 .stage .link-pill text{fill:var(--ink);text-anchor:middle;font-weight:600}
-.stage .link-end{font-size:9.5px;fill:var(--ink-muted);text-anchor:middle;paint-order:stroke;stroke:var(--canvas);stroke-width:3.5px}
+.stage .link-end{fill:var(--ink-muted);text-anchor:middle;paint-order:stroke;stroke:var(--canvas);stroke-width:3.5px}
+.stage .link-endpill rect{fill:var(--panel);stroke:var(--line-mid);stroke-width:1}
+.stage .link-endpill text{fill:var(--ink-soft);text-anchor:middle;font-weight:600}
 .stage .link-arrow{pointer-events:none}
+.stage .fx-ring{fill:none;stroke:var(--accent2);stroke-width:3.5;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:fx-ring 1s ease-out 2 both}
+.stage .fx-ring.r2{animation-delay:.3s}
+@keyframes fx-ring{from{transform:scale(.5);opacity:.95}to{transform:scale(1.5);opacity:0}}
+.stage .fx-link{fill:none;stroke:var(--accent2);stroke-width:8;stroke-linecap:round;pointer-events:none;opacity:0;animation:fx-link .6s ease-in-out 3}
+@keyframes fx-link{0%,100%{opacity:0}50%{opacity:.8}}
+.stage .node.flash .art{animation:node-flash .55s ease-in-out 3}
+@keyframes node-flash{0%,100%{filter:none}50%{filter:drop-shadow(0 0 16px var(--accent2))}}
+.stage .tmp-link.ok{stroke-width:3.4;stroke-dasharray:none}
+.stage .node.link-src .sel-box{display:block;stroke:#f2ac0a;stroke-dasharray:none;stroke-width:2}
+.stage .node.link-tgt .sel-box{display:block;stroke:var(--accent2);stroke-dasharray:none;stroke-width:3;fill:var(--accent2);fill-opacity:.14}
+.stage .node.link-tgt .art{filter:drop-shadow(0 0 12px var(--accent2))}
 .stage .link-x{cursor:pointer}
 .stage .link-x circle{fill:#e5484d;stroke:#fff;stroke-width:1.5}
 .stage .link-x path{stroke:#fff;stroke-width:2;stroke-linecap:round;fill:none}

@@ -7,7 +7,7 @@ const I18N = {
     exp_json: '架構檔 JSON（可再匯入）', exp_png: '圖片 PNG', exp_svg: '向量圖 SVG', exp_link: '複製分享連結',
     palette: '元件庫', palSearch: '搜尋元件…', palHint: '拖曳元件到畫布，或直接點擊加入。\n從元件右側的圓點拖出即可連線。',
     cat_end: '終端設備', cat_net: '網路設備', cat_srv: '伺服器', cat_cloud: '雲端',
-    dev_laptop: '用戶端', dev_desktop: '桌上型電腦', dev_phone: '手機', dev_router: '路由器', dev_switch: '交換器',
+    dev_laptop: '筆記型電腦', dev_desktop: '桌上型電腦', dev_phone: '手機', dev_router: '路由器', dev_switch: '交換器',
     dev_firewall: '防火牆', dev_ap: '無線基地台', dev_lb: '負載平衡器', dev_server: 'Web 伺服器', dev_dns: 'DNS 解析器',
     dev_database: '資料庫', dev_cloud: '網際網路',
     tool_select: '選取 (V)', tool_pan: '平移 (H)', tool_link: '連線 (C)', tool_flow: '建立流量 (F)',
@@ -56,7 +56,7 @@ const I18N = {
     exp_json: 'Diagram JSON (re-importable)', exp_png: 'Image PNG', exp_svg: 'Vector SVG', exp_link: 'Copy share link',
     palette: 'Components', palSearch: 'Search components…', palHint: 'Drag a component onto the canvas, or just click it.\nDrag from the dot on a component\'s right side to connect.',
     cat_end: 'Endpoints', cat_net: 'Network', cat_srv: 'Servers', cat_cloud: 'Cloud',
-    dev_laptop: 'Client', dev_desktop: 'Desktop', dev_phone: 'Phone', dev_router: 'Router', dev_switch: 'Switch',
+    dev_laptop: 'Laptop', dev_desktop: 'Desktop', dev_phone: 'Phone', dev_router: 'Router', dev_switch: 'Switch',
     dev_firewall: 'Firewall', dev_ap: 'Wi-Fi AP', dev_lb: 'Load Balancer', dev_server: 'Web Server', dev_dns: 'DNS Resolver',
     dev_database: 'Database', dev_cloud: 'Internet',
     tool_select: 'Select (V)', tool_pan: 'Pan (H)', tool_link: 'Connect (C)', tool_flow: 'Add flow (F)',
@@ -110,6 +110,7 @@ function t(k, v) {
 }
 function applyI18n() {
   document.documentElement.lang = LANG === 'zh' ? 'zh-Hant' : 'en';
+  document.title = LANG === 'zh' ? 'Network Studio · 網路架構圖編輯器｜拖曳繪製、動態呈現封包流程' : 'Network Studio · Design network topologies, watch every packet flow';
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); });
   document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });

@@ -5,8 +5,50 @@ function mkNode(id, type, x, y, name, ip, more) {
 }
 const mkLinks = pairs => pairs.map(p => ({ id: uid('l'), a: p[0], b: p[1], label: p[2] || '', kind: p[3] }));
 const mkFlow = (from, to, proto, info, size) => ({ id: uid('f'), from, to, proto, info, size });
+/* 依成員節點的實際外框（圖示＋標籤＋名稱）收緊群組框，上方預留標題空間 */
+function fitGroups(d) {
+  /* 以實際繪製結果量測（圖示、標籤、名稱、備註、外框），不用估算 */
+  const host = typeof gNodes !== 'undefined' && gNodes && gNodes.parentNode;
+  const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const est = n => { const lb = nodeLabel(n), hw = Math.max(62, lb.w / 2 + 6), ab = artBox(n.type), tg = tagInfo(n) ? 26 : 0;
+    return { l: n.x - hw, r: n.x + hw, t: n.y + ab.top - tg, b: n.y + lb.bottom - 7 }; };
+  let inv = null;
+  if (host) { host.appendChild(tmp); const c = tmp.getScreenCTM(); if (c) inv = c.inverse(); }
+  const bb = n => {
+    if (inv) {
+      tmp.innerHTML = `<g transform="translate(${n.x},${n.y})"><ellipse class="d-shadow" cx="0" cy="30" rx="64" ry="11"/><g class="art">${deviceArt(n.type)}</g>${tagSvg(n)}${nodeLabel(n).svg}</g>`;
+      let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+      [...tmp.firstChild.children].forEach(c => {
+        if (c.classList.contains('d-shadow')) return;
+        const q = c.getBoundingClientRect(); if (!q.width && !q.height) return;
+        const p1 = new DOMPoint(q.left, q.top).matrixTransform(inv), p2 = new DOMPoint(q.right, q.bottom).matrixTransform(inv);
+        l = Math.min(l, p1.x); r = Math.max(r, p2.x); t = Math.min(t, p1.y); b = Math.max(b, p2.y);
+      });
+      if (l < r) return { l, r, t, b };
+    }
+    return est(n);
+  };
+  const orig = d.groups.map(g => ({ x: g.x, y: g.y, w: g.w, h: g.h }));
+  d.groups.forEach(g => {
+    const m = d.nodes.filter(n => n.x > g.x && n.x < g.x + g.w && n.y > g.y && n.y < g.y + g.h).map(bb);
+    if (!m.length) return;
+    const l = Math.min(...m.map(b => b.l)) - 28, r = Math.max(...m.map(b => b.r)) + 28,
+      t = Math.min(...m.map(b => b.t)) - 38, bt = Math.max(...m.map(b => b.b)) + 30;
+    g.x = Math.round(l); g.y = Math.round(t); g.w = Math.round(r - l); g.h = Math.round(bt - t);
+  });
+  if (host) tmp.remove();
+  /* 巢狀群組：外層必須完整包住內層（左右 18、上 38 留標題、下 20） */
+  const cont = (a, b) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
+  const order = d.groups.map((g, i) => i).sort((i, j) => orig[i].w * orig[i].h - orig[j].w * orig[j].h);
+  order.forEach(i => d.groups.forEach((h, j) => {
+    if (i === j || !cont(orig[i], orig[j]) || cont(orig[j], orig[i])) return;
+    const g = d.groups[i], l = Math.min(g.x, h.x - 18), t = Math.min(g.y, h.y - 38), r = Math.max(g.x + g.w, h.x + h.w + 18), b = Math.max(g.y + g.h, h.y + h.h + 20);
+    g.x = l; g.y = t; g.w = r - l; g.h = b - t;
+  }));
+  return d;
+}
 function build(s) {
-  return {
+  return fitGroups({
     nodes: s.n.map(a => mkNode(...a)),
     links: mkLinks(s.l),
     flows: s.f.map(f => mkFlow(...f)),
@@ -18,10 +60,10 @@ function build(s) {
       }
       return { id: 'g' + i, name: g[0], x: g[1], y: g[2], w: g[3], h: g[4], color: g[5], showTitle: true };
     })
-  };
+  });
 }
 const EXAMPLE_CATS = [
-  { id: 'basic', items: ['web', 'home', 'office', 'vlan', 'guest'] },
+  { id: 'basic', items: ['web', 'home', 'office', 'vlan', 'guest', 'media'] },
   { id: 'service', items: ['dhcp', 'dnsres', 'mail', 'radius', 'voip', 'iot', 'monitor', 'proxy'] },
   { id: 'enterprise', items: ['ad', 'dmz', 'campus', 'vpn', 'wan', 'dbrep'] },
   { id: 'security', items: ['bastion', 'ha', 'ids'] },
@@ -59,7 +101,7 @@ function exampleDoc(key) {
       g: [['LAN', 490, 20, 640, 590, '#0e95a3']]
     });
     case 'dhcp': return build({
-      n: [['c', 'laptop', 150, 330, 'PC', '0.0.0.0'], ['sw', 'switch', 380, 330, null, '', TAG_L2], ['dh', 'dhcp', 650, 150], ['rt', 'router', 650, 330, 'Gateway', '192.168.1.1'],
+      n: [['c', 'desktop', 150, 330, 'PC', '0.0.0.0'], ['sw', 'switch', 380, 330, null, '', TAG_L2], ['dh', 'dhcp', 650, 150], ['rt', 'router', 650, 330, 'Gateway', '192.168.1.1'],
         ['dn', 'dns', 650, 510, 'DNS', '192.168.1.53']],
       l: [['c', 'sw'], ['sw', 'dh'], ['sw', 'rt'], ['sw', 'dn']],
       f: [['c', 'dh', 'DHCP', 'DHCP Discover (0.0.0.0 → 255.255.255.255)', 342], ['dh', 'c', 'DHCP', 'DHCP Offer 192.168.1.50 / lease 24h', 342],
@@ -83,7 +125,8 @@ function exampleDoc(key) {
       l: [['l', 'ap'], ['ap', 'wc'], ['wc', 'rd'], ['rd', 'ad']],
       f: [['l', 'ap', 'UDP', 'EAPOL-Start (802.1X)', 64], ['ap', 'l', 'UDP', 'EAP-Request / Identity', 70],
         ['l', 'wc', 'UDP', 'EAP-Response / Identity (alice@corp.local)', 90], ['wc', 'rd', 'RADIUS', 'Access-Request (EAP-Message)', 280],
-        ['rd', 'wc', 'RADIUS', 'Access-Challenge (EAP-PEAP start)', 200], ['l', 'rd', 'TLS', 'EAP-PEAP: Client Hello (TLS tunnel)', 220],
+        ['rd', 'wc', 'RADIUS', 'Access-Challenge (EAP-PEAP start)', 200], ['wc', 'l', 'UDP', 'EAP-Request / PEAP start', 120],
+        ['l', 'wc', 'TLS', 'EAP-Response: PEAP Client Hello (TLS tunnel)', 220], ['wc', 'rd', 'RADIUS', 'Access-Request (TLS Client Hello, relayed)', 300],
         ['rd', 'ad', 'LDAP', 'bindRequest / searchRequest (user=alice)', 190], ['ad', 'rd', 'LDAP', 'searchResEntry (memberOf=WiFiUsers)', 260],
         ['rd', 'wc', 'RADIUS', 'Access-Accept (VLAN 20, MSK)', 180], ['wc', 'l', 'UDP', 'EAP-Success → 4-way handshake', 120]],
       g: [[T('認證後端', 'Auth backend'), 730, 60, 220, 530, '#7656e0']]
@@ -95,6 +138,7 @@ function exampleDoc(key) {
       f: [['c', 'dh', 'DHCP', 'DHCP Discover', 342], ['dh', 'c', 'DHCP', 'DHCP ACK (DNS=10.0.0.10)', 342],
         ['c', 'ad', 'DNS', 'Standard query SRV _ldap._tcp.dc._msdcs.corp.local', 110], ['ad', 'c', 'DNS', 'Standard query response DC01.corp.local', 160],
         ['c', 'ad', 'TCP', 'Kerberos AS-REQ (TGT request)', 260], ['ad', 'c', 'TCP', 'Kerberos AS-REP (TGT issued)', 1100],
+        ['c', 'ad', 'TCP', 'Kerberos TGS-REQ (service ticket for cifs/FS01)', 1200], ['ad', 'c', 'TCP', 'Kerberos TGS-REP (service ticket issued)', 1100],
         ['c', 'ad', 'LDAP', 'bindRequest (user attributes / GPO)', 190],
         ['c', 'fs', 'TCP', 'SMB2 TREE_CONNECT \\\\FS01\\Share', 180], ['fs', 'c', 'TCP', 'SMB2 TREE_CONNECT Response', 140]],
       g: [['corp.local', 590, 40, 200, 600, '#4c5fd5']]
@@ -108,12 +152,13 @@ function exampleDoc(key) {
         ['db', 'database', 1010, 290, 'MySQL', '10.0.2.5', { brand: 'Oracle', model: 'MySQL 8.4' }]],
       l: [['u', 'i'], ['i', 'f'], ['f', 'l'], ['l', 'w1'], ['l', 'w2'], ['w1', 'db'], ['w2', 'db']],
       f: [['u', 'w1', 'TLS', 'Client Hello (SNI=shop.example.com)', 517], ['u', 'w1', 'TLS', 'Application Data (HTTP/2 GET /cart)', 380],
-        ['w1', 'db', 'SQL', 'SELECT * FROM cart WHERE uid=42', 210], ['db', 'w1', 'SQL', 'Result set (3 rows)', 820], ['w1', 'u', 'RESP', 'HTTP/2 200 OK (application/json)', 1460]],
+        ['w1', 'db', 'SQL', 'SELECT * FROM cart WHERE uid=42', 210], ['db', 'w1', 'SQL', 'Result set (3 rows)', 820], ['w1', 'u', 'RESP', 'HTTP/2 200 OK (application/json)', 1460],
+        ['u', 'w2', 'TLS', 'Application Data (HTTP/2 GET /products — balanced to Web 2)', 380], ['w2', 'db', 'SQL', 'SELECT * FROM products LIMIT 20', 220], ['w2', 'u', 'RESP', 'HTTP/2 200 OK (application/json)', 1460]],
       g: [['Web Tier', 670, 40, 260, 570, '#3b7bff'], ['DMZ', 240, 170, 420, 290, '#f2ac0a']]
     });
     case 'campus': return build({
       n: [['i', 'cloud', 110, 345], ['fw', 'firewall', 300, 345, 'NGFW', '', { tag: 'L7', tagColor: '#7656e0' }],
-        ['co', 'switch', 500, 345, 'Core', '', TAG_L3], ['da', 'switch', 700, 175, 'Dist-A', '', TAG_L3], ['db', 'switch', 700, 515, 'Dist-B', '', TAG_L3],
+        ['co', 'l3switch', 500, 345, 'Core', '', TAG_L3], ['da', 'l3switch', 700, 175, 'Dist-A', '', TAG_L3], ['db', 'l3switch', 700, 515, 'Dist-B', '', TAG_L3],
         ['aa', 'switch', 900, 175, 'Access-A', '', TAG_L2], ['ab', 'switch', 900, 515, 'Access-B', '', TAG_L2],
         ['p1', 'desktop', 1110, 90, 'PC-A1', '10.10.1.11'], ['p2', 'desktop', 1110, 260, 'PC-A2', '10.10.1.12'],
         ['p3', 'desktop', 1110, 430, 'PC-B1', '10.20.1.11'], ['pr', 'printer', 1110, 600, 'Printer-B', '10.20.1.30']],
@@ -124,8 +169,8 @@ function exampleDoc(key) {
       g: [[T('核心／邊界', 'Core / Edge'), 210, 240, 390, 230, '#e5484d'], [T('匯聚層', 'Distribution'), 610, 70, 180, 560, '#3b7bff'], [T('接取層', 'Access'), 810, 70, 180, 560, '#12a56b']]
     });
     case 'vpn': return build({
-      n: [['p1', 'laptop', 110, 310, 'HQ-PC', '10.1.0.10'], ['va', 'vpn', 340, 310, 'HQ-VPN', '203.0.113.1'], ['i', 'cloud', 590, 150],
-        ['vb', 'vpn', 840, 310, 'Branch-VPN', '198.51.100.1'], ['p2', 'laptop', 1070, 310, 'Branch-PC', '10.2.0.10'], ['fs', 'file', 1070, 140, 'Branch-FS', '10.2.0.30']],
+      n: [['p1', 'desktop', 110, 310, 'HQ-PC', '10.1.0.10'], ['va', 'vpn', 340, 310, 'HQ-VPN', '203.0.113.1'], ['i', 'cloud', 590, 150],
+        ['vb', 'vpn', 840, 310, 'Branch-VPN', '198.51.100.1'], ['p2', 'desktop', 1070, 310, 'Branch-PC', '10.2.0.10'], ['fs', 'file', 1070, 140, 'Branch-FS', '10.2.0.30']],
       l: [['p1', 'va'], ['va', 'i'], ['i', 'vb'], ['vb', 'p2'], ['vb', 'fs'], ['va', 'vb', 'IPsec tunnel', 'vpn']],
       f: [['va', 'i', 'UDP', 'IKE_SA_INIT → 198.51.100.1 (UDP 500, over Internet)', 300], ['i', 'va', 'UDP', 'IKE_SA_INIT response (from 198.51.100.1)', 300], ['va', 'i', 'IPSEC', 'IKE_AUTH → 198.51.100.1 (child SA created)', 420],
         ['p1', 'p2', 'ICMP', 'Echo request (inside tunnel)', 74], ['p2', 'p1', 'ICMP', 'Echo reply (inside tunnel)', 74],
@@ -138,7 +183,8 @@ function exampleDoc(key) {
       l: [['u', 'cd'], ['cd', 'wf'], ['wf', 'lb'], ['lb', 'w1'], ['lb', 'w2'], ['w1', 'db'], ['w2', 'db']],
       f: [['u', 'cd', 'TLS', 'GET /logo.png (SNI=www.example.com)', 517], ['cd', 'u', 'RESP', '200 OK — Cache HIT (age 3600)', 5200],
         ['u', 'w1', 'HTTP', 'GET /api/cart — Cache MISS → origin', 380], ['w1', 'db', 'SQL', 'SELECT * FROM cart WHERE uid=42', 210],
-        ['db', 'w1', 'SQL', 'Result set (3 rows)', 820], ['w1', 'u', 'RESP', 'HTTP/2 200 OK (application/json)', 1460]],
+        ['db', 'w1', 'SQL', 'Result set (3 rows)', 820], ['w1', 'u', 'RESP', 'HTTP/2 200 OK (application/json)', 1460],
+        ['u', 'w2', 'HTTP', 'GET /api/search — Cache MISS → origin (LB picks Web 2)', 380], ['w2', 'u', 'RESP', 'HTTP/2 200 OK (application/json)', 1460]],
       g: [[T('邊緣', 'Edge'), 215, 200, 390, 260, '#f2ac0a'], [T('來源站', 'Origin'), 620, 90, 580, 500, '#3b7bff']]
     });
     case 'vlan': return build({
@@ -150,7 +196,9 @@ function exampleDoc(key) {
       l: [['i', 'r'], ['r', 'co'], ['co', 's1'], ['co', 's2'], ['co', 's3'], ['s1', 'p1'], ['s1', 'p2'], ['s2', 'ph'], ['s2', 'ap'], ['s3', 'sv'], ['s3', 'fs']],
       f: [['p1', 'p2', 'ICMP', 'Echo request (same VLAN 10: L2 switching only)', 74], ['p2', 'p1', 'ICMP', 'Echo reply', 74],
         ['p1', 'sv', 'ICMP', 'Echo request (VLAN 10 → 30: routed by Core-L3)', 74], ['sv', 'p1', 'ICMP', 'Echo reply (routed back)', 74],
-        ['p1', 'sv', 'TCP', '51234 → 443 [SYN] (inter-VLAN SVI routing)', 66], ['p1', 'i', 'TLS', 'Client Hello (default route via Edge-RT)', 517]],
+        ['p1', 'sv', 'TCP', '51234 → 443 [SYN] (inter-VLAN SVI routing)', 66], ['p1', 'i', 'TLS', 'Client Hello (default route via Edge-RT)', 517],
+        ['ph', 'i', 'UDP', 'SIP REGISTER (cloud PBX, VLAN 20 → Internet via Edge-RT)', 410], ['p2', 'fs', 'TCP', 'SMB2 TREE_CONNECT NAS share (VLAN 10 → 30)', 180],
+        ['ap', 'r', 'NTP', 'NTP client request (AP time sync, VLAN 20)', 90], ['r', 'ap', 'NTP', 'NTP server response (stratum 3)', 90]],
       g: [['VLAN 10 · Staff', 400, 505, 400, 390, '#3b7bff'], ['VLAN 20 · Voice', 880, 505, 400, 390, '#12a56b'], ['VLAN 30 · Servers', 1360, 505, 400, 390, '#7656e0']]
     });
     case 'microservice': return build({
@@ -159,7 +207,8 @@ function exampleDoc(key) {
         ['ca', 'cache', 860, 130, 'Redis', '10.0.2.5'], ['mq', 'mq', 860, 330, 'Kafka', '10.0.2.6'], ['db', 'database', 860, 530, 'PostgreSQL', '10.0.2.7']],
       l: [['u', 'gw'], ['gw', 'a'], ['gw', 'b'], ['gw', 'c'], ['a', 'ca'], ['b', 'mq'], ['c', 'mq'], ['c', 'db']],
       f: [['u', 'gw', 'TLS', 'Client Hello (api.example.com)', 517], ['gw', 'a', 'HTTP', 'POST /login', 420], ['a', 'ca', 'TCP', 'SET session:8f2a (TTL 3600)', 120], ['a', 'gw', 'RESP', '200 OK (JWT issued)', 640], ['gw', 'u', 'TLS', 'Application Data (200 OK + JWT)', 700],
-        ['gw', 'b', 'HTTP', 'POST /orders', 520], ['b', 'mq', 'TCP', 'PRODUCE topic=order.created', 380], ['mq', 'c', 'TCP', 'CONSUME order.created', 380],
+        ['gw', 'b', 'HTTP', 'POST /orders', 520], ['b', 'mq', 'TCP', 'PRODUCE topic=order.created', 380], ['b', 'gw', 'RESP', '202 Accepted (order queued)', 300], ['gw', 'u', 'TLS', 'Application Data (202 Accepted)', 400],
+        ['mq', 'c', 'TCP', 'CONSUME order.created', 380],
         ['c', 'db', 'SQL', 'INSERT INTO payments (order_id, amount)', 240], ['db', 'c', 'SQL', 'OK (1 row)', 90]],
       g: [[T('微服務', 'Services'), 510, 30, 180, 640, '#3b7bff'], [T('資料層', 'Data tier'), 770, 30, 180, 640, '#7656e0']]
     });
@@ -193,12 +242,13 @@ function exampleDoc(key) {
     });
     case 'bastion': return build({
       n: [['u', 'laptop', 110, 300, 'Admin', '203.0.113.50'], ['i', 'cloud', 340, 300], ['fw', 'firewall', 570, 300, 'FW', '', { tag: 'L4', tagColor: '#1f6fe8' }],
-        ['bs', 'proxy', 810, 300, 'Bastion Host', '10.0.0.5', { extra: 'SSH key only\nMFA enabled', frameX: true }],
+        ['bs', 'server', 810, 300, 'Bastion Host', '10.0.0.5', { extra: 'SSH key only\nMFA enabled', frameX: true }],
         ['w1', 'server', 1050, 140, 'App-01', '10.0.1.11'], ['db', 'database', 1050, 330, 'DB-01', '10.0.2.5'], ['w2', 'server', 1050, 520, 'App-02', '10.0.1.12']],
       l: [['u', 'i'], ['i', 'fw'], ['fw', 'bs'], ['bs', 'w1'], ['bs', 'db'], ['bs', 'w2']],
       f: [['u', 'bs', 'SSH', 'SSH-2.0 key exchange (admin@bastion)', 180], ['bs', 'u', 'SSH', 'Authentication succeeded (publickey + MFA)', 140],
         ['bs', 'w1', 'SSH', 'ProxyJump → app-01 (shell)', 220], ['w1', 'bs', 'SSH', 'Shell session (tail -f app.log)', 640],
-        ['bs', 'db', 'SQL', 'mysql -h db-01: SHOW PROCESSLIST', 200], ['db', 'bs', 'SQL', 'Result set (12 rows)', 900]],
+        ['bs', 'db', 'SQL', 'mysql -h db-01: SHOW PROCESSLIST', 200], ['db', 'bs', 'SQL', 'Result set (12 rows)', 900],
+        ['bs', 'w2', 'SSH', 'ProxyJump → app-02 (deploy script)', 220], ['w2', 'bs', 'SSH', 'Deploy finished (exit 0)', 160]],
       g: [[T('內部網段 10.0.0.0/16', 'Private subnet 10.0.0.0/16'), 700, 40, 440, 610, '#7656e0'], [T('外部', 'Public'), 20, 190, 440, 270, '#f2ac0a']]
     });
     case 'ha': return build({
@@ -208,7 +258,8 @@ function exampleDoc(key) {
       l: [['i1', 'f1'], ['i2', 'f2'], ['f1', 'co'], ['f2', 'co'], ['f1', 'f2', 'HA heartbeat'], ['co', 's1'], ['co', 's2']],
       f: [['f1', 'f2', 'UDP', 'VRRP advertisement (priority 200)', 74], ['f2', 'f1', 'UDP', 'HA heartbeat reply', 74],
         ['s1', 'i1', 'TLS', 'Application Data (outbound via active FW)', 1200], ['i1', 's1', 'TLS', 'Application Data', 1500],
-        ['s2', 'i2', 'TLS', 'Backup sync (via ISP-B path)', 1400], ['co', 'f1', 'ICMP', 'Echo request (gateway reachability)', 74]],
+        ['s2', 'i1', 'TLS', 'DB replication to DR site (via active FW)', 1400], ['co', 'f1', 'ICMP', 'Echo request (gateway reachability)', 74],
+        ['f2', 'i2', 'ICMP', 'Echo request (ISP-B gateway probe)', 74], ['i2', 'f2', 'ICMP', 'Echo reply (ISP-B link up)', 74]],
       g: [[T('高可用防火牆', 'HA firewall pair'), 290, 20, 190, 600, '#e5484d']]
     });
     case 'monitor': return build({
@@ -220,7 +271,20 @@ function exampleDoc(key) {
         ['mon', 'rt', 'UDP', 'SNMP GET sysUpTime.0', 80], ['rt', 'mon', 'UDP', 'SNMP Response (sysUpTime = 8d 3h)', 96]],
       g: [[T('管理網段', 'Management network'), 650, 30, 180, 640, '#8c6d46']]
     });
-    case 'guest': return build({
+    case 'media': return build({
+      n: [['i', 'cloud', 110, 300, T('串流服務', 'Streaming service')], ['rt', 'router', 340, 300, 'Home Router', '192.168.40.1'], ['sw', 'switch', 570, 300, null, '', TAG_L2],
+        ['tb', 'tvbox', 830, 130, 'TV Box', '192.168.40.11'], ['tv', 'tv', 1090, 130, T('客廳電視', 'Living-room TV'), '192.168.40.10'],
+        ['st', 'streamer', 830, 300, T('音樂串流機', 'Music streamer'), '192.168.40.12'], ['am', 'amp', 1090, 300, T('擴大機', 'Amplifier'), '192.168.40.13'],
+        ['ph', 'phone', 570, 500, T('手機', 'Phone'), '192.168.40.20']],
+      l: [['i', 'rt'], ['rt', 'sw'], ['sw', 'tb'], ['tb', 'tv', 'HDMI'], ['sw', 'st'], ['st', 'am', T('光纖／RCA', 'Optical / RCA')], ['sw', 'ph']],
+      f: [['tb', 'rt', 'DHCP', 'DHCP Discover', 342], ['rt', 'tb', 'DHCP', 'DHCP ACK 192.168.40.11', 342],
+        ['tb', 'i', 'DNS', 'Standard query A cdn.video.example', 75], ['i', 'tb', 'DNS', 'Standard query response A 198.51.100.80', 91],
+        ['tb', 'i', 'TLS', 'Client Hello (cdn.video.example)', 517], ['i', 'tb', 'RESP', 'HTTP/2 200 OK (video/mp4 segment)', 1460],
+        ['ph', 'st', 'UDP', 'SSDP M-SEARCH (discover streamer)', 120], ['st', 'ph', 'UDP', 'SSDP 200 OK (192.168.40.12)', 180],
+        ['ph', 'st', 'TCP', 'Cast session: LOAD playlist (port 8009)', 260], ['st', 'i', 'TLS', 'Client Hello (music.example)', 517], ['i', 'st', 'RESP', 'HTTP/2 200 OK (audio/flac stream)', 1460]],
+      g: [[T('客廳影音', 'Home theater'), 'auto', ['tb', 'tv', 'st', 'am'], '#7656e0']]
+    });
+    case 'guest':return build({
       n: [['g', 'laptop', 110, 300, T('訪客', 'Guest'), '0.0.0.0'], ['ap', 'ap', 340, 300, 'Guest AP', '172.16.0.2'],
         ['fw', 'firewall', 590, 300, 'Guest FW', '172.16.0.1'], ['dh', 'dhcp', 850, 130, null, '172.16.0.3'],
         ['pt', 'app', 850, 300, 'Captive Portal', '172.16.0.10'], ['i', 'cloud', 850, 650, 'Internet']],
@@ -248,15 +312,17 @@ function exampleDoc(key) {
         ['px', 'proxy', 620, 320, 'Web Proxy', '10.0.0.8', { extra: 'URL filtering\nSSL inspection', frameX: true }],
         ['fw', 'firewall', 880, 320, 'FW'], ['i', 'cloud', 1120, 320, 'Internet']],
       l: [['u1', 'sw'], ['u2', 'sw'], ['sw', 'px'], ['px', 'fw'], ['fw', 'i']],
-      f: [['u1', 'px', 'HTTP', 'CONNECT www.example.com:443 HTTP/1.1', 240], ['px', 'i', 'TLS', 'Client Hello (proxy → origin, SNI=www.example.com)', 517],
-        ['i', 'px', 'TLS', 'Server Hello, Certificate', 1200], ['px', 'u1', 'RESP', 'HTTP/1.1 200 Connection established', 120],
+      f: [['u1', 'px', 'HTTP', 'CONNECT www.example.com:443 HTTP/1.1', 240], ['px', 'i', 'TCP', '49152 → 443 [SYN] (proxy opens connection to origin)', 66],
+        ['i', 'px', 'TCP', '443 → 49152 [SYN, ACK]', 66], ['px', 'u1', 'RESP', 'HTTP/1.1 200 Connection established', 120],
+        ['u1', 'px', 'TLS', 'Client Hello (tunneled, SNI=www.example.com)', 517], ['px', 'i', 'TLS', 'Client Hello (relayed to origin)', 517],
+        ['i', 'px', 'TLS', 'Server Hello, Certificate', 1200], ['px', 'u1', 'TLS', 'Server Hello, Certificate (relayed)', 1200],
         ['u2', 'px', 'HTTP', 'GET http://casino.example/ HTTP/1.1', 380], ['px', 'u2', 'RESP', '403 Forbidden (category: Gambling)', 560]],
       g: [[T('辦公網段', 'Office LAN'), 'auto', ['u1', 'u2', 'sw'], '#0e95a3']]
     });
     case 'wan': return build({
       n: [['h1', 'desktop', 110, 300, 'HQ-PC', '10.1.0.10'], ['hr', 'router', 350, 300, 'HQ-Router', '10.1.0.1'], ['w', 'cloud', 620, 300, 'MPLS / WAN'],
         ['b1r', 'router', 880, 130, 'Branch1-RT', '10.2.0.1'], ['b1', 'desktop', 1130, 130, 'Branch1-PC', '10.2.0.10'],
-        ['b2r', 'router', 880, 480, 'Branch2-RT', '10.3.0.1'], ['b2', 'laptop', 1130, 480, 'Branch2-PC', '10.3.0.10']],
+        ['b2r', 'router', 880, 480, 'Branch2-RT', '10.3.0.1'], ['b2', 'desktop', 1130, 480, 'Branch2-PC', '10.3.0.10']],
       l: [['h1', 'hr'], ['hr', 'w'], ['w', 'b1r'], ['w', 'b2r'], ['b1r', 'b1'], ['b2r', 'b2']],
       f: [['hr', 'b1r', 'TCP', 'BGP OPEN (AS 65001 → AS 65002), TCP 179', 120], ['b1r', 'hr', 'TCP', 'BGP OPEN + KEEPALIVE', 100],
         ['hr', 'b1r', 'TCP', 'BGP UPDATE: 10.1.0.0/16', 140], ['b1r', 'hr', 'TCP', 'BGP UPDATE: 10.2.0.0/16', 140],
@@ -281,11 +347,12 @@ function exampleDoc(key) {
       l: [['at', 'i'], ['i', 'fw'], ['fw', 'ips'], ['ips', 'w'], ['w', 'db'], ['ips', 'sl']],
       f: [['at', 'w', 'TCP', 'SYN scan → 10.0.1.10 ports 1-1024', 60], ['ips', 'sl', 'SYSLOG', '<132> IPS: port scan from 198.51.100.66', 180],
         ['at', 'w', 'HTTP', "GET /item?id=1' OR '1'='1 (SQL injection)", 420], ['ips', 'sl', 'SYSLOG', '<131> IPS: SQLi blocked (sid 2006446, drop)', 200],
-        ['ips', 'at', 'TCP', 'TCP RST (connection dropped by IPS)', 60]],
+        ['ips', 'at', 'TCP', 'TCP RST (connection dropped by IPS)', 60],
+        ['w', 'db', 'SQL', 'SELECT * FROM items LIMIT 20 (normal request)', 200], ['db', 'w', 'SQL', 'Result set (20 rows)', 900]],
       g: [[T('受保護區', 'Protected zone'), 'auto', ['ips', 'w', 'db', 'sl'], '#e5484d']]
     });
     case 'aws': return build({
-      n: [['u', 'laptop', 110, 330, 'User', '192.168.1.10'], ['cf', 'cdn', 350, 330, 'Cloudflare'], ['aw', 'saas', 620, 330, 'AWS ALB'],
+      n: [['u', 'laptop', 110, 330, 'User', '192.168.1.10'], ['cf', 'cdn', 350, 330, 'Cloudflare'], ['aw', 'lb', 620, 330, 'AWS ALB', '', { tag: 'L7', tagColor: '#ff9900' }],
         ['e1', 'server', 890, 170, 'EC2 web-1', '10.0.1.10'], ['e2', 'server', 890, 490, 'EC2 web-2', '10.0.1.11'],
         ['rd', 'database', 1140, 170, 'RDS PostgreSQL', '10.0.2.5'], ['s3', 'storage', 1140, 490, 'S3 bucket', '', { tag: 'S3', tagColor: '#ff9900' }]],
       l: [['u', 'cf'], ['cf', 'aw'], ['aw', 'e1'], ['aw', 'e2'], ['e1', 'rd'], ['e2', 's3']],
